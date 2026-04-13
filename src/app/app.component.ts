@@ -238,9 +238,9 @@ export class AppComponent implements OnInit, OnDestroy {
     );
   }
 
-  /** Hide on portable while sidebar is open — panel covers the canvas */
+  /** Focus entry is desktop-only — portable layout skips the lightning control */
   get focusModeLaunchVisible(): boolean {
-    return !this.focusMode && (!this.sidebarOpen || !this.portableUiActive);
+    return !this.focusMode && !this.portableUiActive;
   }
 
   /** X vs magnifier: updates on close *start*, not when the panel unmounts. */
