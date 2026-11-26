@@ -5,351 +5,6 @@
   height: 100%;
 }
 
-:host.app-root--focus-mode {
-  min-height: 100%;
-}
-
-.focus-stream-layer {
-  position: fixed;
-  inset: 0;
-  z-index: 5;
-  background: #000;
-  /* Decorative / ambient only — no interaction with the embedded player */
-  pointer-events: none;
-  overflow: hidden;
-}
-
-/*
- * 16:9 embed scaled to cover the full viewport (letterboxing eliminated — excess cropped).
- * Assumes the player content is 16:9; ultrawide / portrait viewports crop sides or top/bottom.
- */
-.focus-stream-layer__cover {
-  position: absolute;
-  inset: 0;
-  overflow: hidden;
-  isolation: isolate;
-}
-
-/* No stream / embed unavailable — keep full-screen black behind the timer UI */
-.focus-stream-layer__blank {
-  position: absolute;
-  inset: 0;
-  z-index: 0;
-  background: #000;
-}
-
-/* Pomodoro card + Exit button stacked, centered over the video */
-.focus-stream-layer__column {
-  position: absolute;
-  inset: 0;
-  z-index: 2;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: 1.35rem;
-  padding: min(1.25rem, 4vw);
-  pointer-events: none;
-}
-
-/* Full row width so the pane can use a fixed max-width without shrink-to-fit growing with content */
-.focus-stream-layer__stack {
-  display: flex;
-  justify-content: center;
-  align-items: flex-start;
-  width: 100%;
-  max-width: 100%;
-  pointer-events: none;
-}
-
-/*
- * Fixed max-width (no horizontal jump). Height follows content; only caps at viewport.
- */
-.focus-stream-layer__pane {
-  box-sizing: border-box;
-  width: min(32rem, calc(100vw - 2.5rem));
-  max-width: min(32rem, calc(100vw - 2.5rem));
-  min-width: 0;
-  max-height: min(92vh, 52rem);
-  overflow-y: auto;
-  overflow-x: hidden;
-  scrollbar-width: none;
-  -ms-overflow-style: none;
-  padding: 1.5rem 1.35rem 1.35rem;
-  border-radius: 1rem;
-  pointer-events: auto;
-  background: rgba(10, 14, 22, 0.55);
-  backdrop-filter: blur(18px) saturate(1.12);
-  -webkit-backdrop-filter: blur(18px) saturate(1.12);
-  border: 1px solid rgba(255, 255, 255, 0.1);
-  box-shadow:
-    0 20px 56px rgba(0, 0, 0, 0.42),
-    inset 0 1px 0 rgba(255, 255, 255, 0.07);
-}
-
-.focus-stream-layer__pane::-webkit-scrollbar {
-  display: none;
-}
-
-@media (prefers-reduced-transparency: reduce) {
-  .focus-stream-layer__pane {
-    background: rgba(12, 16, 24, 0.9);
-    backdrop-filter: none;
-    -webkit-backdrop-filter: none;
-  }
-}
-
-.focus-stream-layer__iframe {
-  display: block;
-  position: absolute;
-  left: 50%;
-  top: 50%;
-  z-index: 0;
-  border: none;
-  width: 100vw;
-  height: 56.25vw;
-  min-width: 177.78vh;
-  min-height: 100vh;
-  transform: translate(-50%, -50%);
-}
-
-@supports (height: 100dvh) {
-  .focus-stream-layer__iframe {
-    min-height: 100dvh;
-    min-width: 177.78dvh;
-  }
-}
-
-/* Sound menu — matches .focus-pomodoro__panel / __field */
-.focus-pane-sound--panel {
-  width: 100%;
-  max-width: 100%;
-  min-width: 0;
-  box-sizing: border-box;
-  margin-top: 1rem;
-  padding: 1rem 1.1rem;
-  border-radius: 0.65rem;
-  background: rgba(4, 8, 14, 0.55);
-  border: 1px solid rgba(255, 255, 255, 0.08);
-  display: flex;
-  flex-direction: column;
-  gap: 0.75rem;
-}
-
-.focus-pane-sound__eyebrow {
-  margin: 0;
-  font-family: 'Outfit', system-ui, sans-serif;
-  font-size: 0.72rem;
-  font-weight: 600;
-  letter-spacing: 0.14em;
-  text-transform: uppercase;
-  color: rgba(148, 163, 184, 0.88);
-}
-
-.focus-pane-sound__field {
-  display: flex;
-  flex-direction: column;
-  gap: 0.35rem;
-  margin: 0;
-  font-family: 'Outfit', system-ui, sans-serif;
-  font-size: 0.78rem;
-  color: rgba(203, 213, 225, 0.9);
-}
-
-.focus-pane-sound__field span {
-  letter-spacing: 0.02em;
-}
-
-.focus-pane-sound__field--row {
-  flex-direction: row;
-  align-items: center;
-  gap: 0.5rem;
-  cursor: pointer;
-  font-weight: 600;
-  color: rgba(226, 232, 240, 0.95);
-}
-
-.focus-pane-sound__field--row input {
-  width: 1rem;
-  height: 1rem;
-  accent-color: #38bdf8;
-}
-
-.focus-pane-sound__input {
-  width: 100%;
-  max-width: 100%;
-  min-width: 0;
-  box-sizing: border-box;
-  padding: 0.45rem 0.55rem;
-  border-radius: 0.4rem;
-  border: 1px solid rgba(255, 255, 255, 0.12);
-  background: rgba(0, 0, 0, 0.35);
-  color: #f1f5f9;
-  font-family: 'Outfit', system-ui, sans-serif;
-  font-size: 0.9rem;
-}
-
-.focus-pane-sound__hint {
-  margin: 0;
-  font-size: 0.72rem;
-  line-height: 1.45;
-  color: rgba(148, 163, 184, 0.75);
-}
-
-.focus-pane-sound__block {
-  padding: 0.65rem 0.75rem;
-  border-radius: 0.5rem;
-  background: rgba(0, 0, 0, 0.25);
-  border: 1px solid rgba(255, 255, 255, 0.06);
-}
-
-.focus-pane-sound__label {
-  display: block;
-  font-size: 0.65rem;
-  font-weight: 600;
-  letter-spacing: 0.12em;
-  text-transform: uppercase;
-  color: rgba(148, 163, 184, 0.85);
-  margin-bottom: 0.35rem;
-}
-
-.focus-pane-sound__title {
-  margin: 0 0 0.5rem;
-  font-family: 'Outfit', system-ui, sans-serif;
-  font-size: 0.88rem;
-  font-weight: 600;
-  color: rgba(226, 232, 240, 0.95);
-  line-height: 1.3;
-}
-
-.focus-pane-sound__radio-audio {
-  width: 100%;
-  height: 2.25rem;
-  vertical-align: middle;
-}
-
-.focus-pane-sound__status {
-  margin: 0;
-  font-size: 0.78rem;
-  color: rgba(148, 163, 184, 0.88);
-}
-
-/* Bottom-left blurred Lo-fi embed (separate from main stream) */
-.focus-lofi-dock {
-  position: fixed;
-  left: min(1rem, 3vw);
-  bottom: min(1rem, 3vh);
-  z-index: 45;
-  width: min(22rem, calc(100vw - 2rem));
-  max-width: calc(100vw - 2rem);
-  border-radius: 0.85rem;
-  overflow: hidden;
-  pointer-events: auto;
-  background: rgba(10, 14, 22, 0.45);
-  backdrop-filter: blur(16px) saturate(1.1);
-  -webkit-backdrop-filter: blur(16px) saturate(1.1);
-  border: 1px solid rgba(255, 255, 255, 0.1);
-  box-shadow:
-    0 16px 40px rgba(0, 0, 0, 0.45),
-    inset 0 1px 0 rgba(255, 255, 255, 0.06);
-}
-
-.focus-lofi-dock__iframe {
-  display: block;
-  width: 100%;
-  aspect-ratio: 16 / 9;
-  border: none;
-  vertical-align: bottom;
-}
-
-.focus-lofi-dock__gate {
-  position: absolute;
-  inset: 0;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: 0.65rem;
-  padding: 1rem;
-  box-sizing: border-box;
-  background: rgba(5, 8, 14, 0.72);
-  backdrop-filter: blur(8px);
-  -webkit-backdrop-filter: blur(8px);
-}
-
-.focus-lofi-dock__sound-btn {
-  cursor: pointer;
-  padding: 0.55rem 1.1rem;
-  border-radius: 999px;
-  border: 1px solid rgba(56, 189, 248, 0.45);
-  background: linear-gradient(160deg, rgba(14, 165, 233, 0.35), rgba(20, 184, 166, 0.22));
-  color: rgba(248, 250, 252, 0.98);
-  font-family: 'Outfit', system-ui, sans-serif;
-  font-size: 0.88rem;
-  font-weight: 600;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
-}
-
-.focus-lofi-dock__sound-btn:hover {
-  border-color: rgba(125, 211, 252, 0.65);
-  background: linear-gradient(160deg, rgba(14, 165, 233, 0.48), rgba(20, 184, 166, 0.32));
-}
-
-.focus-lofi-dock__sound-btn:focus-visible {
-  outline: 2px solid rgba(125, 211, 252, 0.95);
-  outline-offset: 3px;
-}
-
-.focus-lofi-dock__gate-hint {
-  margin: 0;
-  max-width: 16rem;
-  text-align: center;
-  font-size: 0.72rem;
-  line-height: 1.4;
-  color: rgba(148, 163, 184, 0.92);
-}
-
-@media (prefers-reduced-transparency: reduce) {
-  .focus-lofi-dock {
-    background: rgba(12, 16, 24, 0.92);
-    backdrop-filter: none;
-    -webkit-backdrop-filter: none;
-  }
-}
-
-/* Portable Lo-fi PIP (~40% of pane outer width); must live here for encapsulation */
-@media (max-width: 640px), (orientation: landscape) and (max-height: 520px) {
-  .focus-lofi-dock {
-    left: auto;
-    bottom: auto;
-    right: max(min(0.2rem, 1vw), env(safe-area-inset-right, 0px));
-    top: max(min(0.2rem, 1vh), env(safe-area-inset-top, 0px));
-    width: min(5.8rem, calc((100vw - 0.85rem) * 0.4));
-    max-width: min(5.8rem, calc((100vw - 0.85rem) * 0.4));
-    border-radius: 0.26rem;
-    box-shadow:
-      0 2px 10px rgba(0, 0, 0, 0.5),
-      inset 0 1px 0 rgba(255, 255, 255, 0.04);
-  }
-
-  .focus-lofi-dock__gate {
-    padding: 0.18rem;
-    gap: 0.2rem;
-  }
-
-  .focus-lofi-dock__sound-btn {
-    padding: 0.16rem 0.32rem;
-    font-size: 0.48rem;
-    letter-spacing: 0.01em;
-    line-height: 1.1;
-  }
-
-  .focus-lofi-dock__gate-hint {
-    display: none;
-  }
-}
-
 .site-brand {
   position: absolute;
   top: 1.25rem;
@@ -410,8 +65,8 @@
   right: 1.65rem;
   /* Below sidebar when closed; above panel when open (sidebar .panel is z-index 50) */
   z-index: 25;
-  width: 3.1rem;
-  height: 3.1rem;
+  width: 2.35rem;
+  height: 2.35rem;
   padding: 0;
   border: none;
   background: none;
@@ -439,7 +94,7 @@
 
 .stream-search-launch:hover:not(.stream-search-launch--panel-open) {
   transform: scale(1.07);
-  filter: drop-shadow(0 6px 14px rgba(6, 182, 212, 0.35));
+  filter: drop-shadow(0 3px 6px rgba(6, 182, 212, 0.28));
 }
 
 .stream-search-launch--panel-open:hover {
@@ -449,7 +104,7 @@
 
 .stream-search-launch:active:not(.stream-search-launch--panel-open) {
   transform: scale(1.02);
-  filter: drop-shadow(0 2px 8px rgba(6, 182, 212, 0.25));
+  filter: drop-shadow(0 1px 4px rgba(6, 182, 212, 0.22));
 }
 
 .stream-search-launch--panel-open:active {
@@ -517,14 +172,16 @@
 }
 
 .stream-search-launch::after {
-  filter: blur(28px);
+  filter: blur(8px);
+  opacity: 0.72;
   transition:
     filter 0.32s ease,
     opacity 0.32s ease;
 }
 
 .stream-search-launch:hover:not(.stream-search-launch--panel-open)::after {
-  filter: blur(34px) brightness(1.12);
+  filter: blur(10px) brightness(1.08);
+  opacity: 0.9;
 }
 
 /* Close (X): no ring or halo — icon only */
@@ -581,16 +238,16 @@
 .stream-search-launch__icons {
   position: relative;
   display: block;
-  width: 1.45rem;
-  height: 1.45rem;
+  width: 1.1rem;
+  height: 1.1rem;
 }
 
 .stream-search-launch__icon {
   position: absolute;
   inset: 0;
-  width: 1.45rem;
-  height: 1.45rem;
-  filter: drop-shadow(0 0 8px rgba(180, 210, 255, 0.25));
+  width: 1.1rem;
+  height: 1.1rem;
+  filter: drop-shadow(0 0 3px rgba(180, 210, 255, 0.22));
   transition:
     opacity 0.28s ease,
     transform 0.32s cubic-bezier(0.34, 1.35, 0.64, 1),
@@ -622,7 +279,7 @@
 
 .stream-search-launch:hover:not(.stream-search-launch--panel-open) .stream-search-launch__icon--search {
   transform: scale(1.06);
-  filter: drop-shadow(0 0 12px rgba(125, 211, 252, 0.55));
+  filter: drop-shadow(0 0 4px rgba(125, 211, 252, 0.4));
 }
 
 .stream-search-launch--panel-open .stream-search-launch__icon--close {
@@ -635,248 +292,6 @@
 }
 
 @keyframes stream-search-gradient-flow {
-  0% {
-    background-position: 0 0;
-  }
-
-  50% {
-    background-position: 400% 0;
-  }
-
-  100% {
-    background-position: 0 0;
-  }
-}
-
-/* —— Focus mode transition (covers WebGL / layout while toggling) —— */
-
-.focus-mode-transition-overlay {
-  position: fixed;
-  inset: 0;
-  z-index: 100;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  background: #05060a;
-  pointer-events: auto;
-}
-
-.focus-mode-transition-overlay__inner {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 1rem;
-}
-
-.focus-mode-transition-overlay__spinner {
-  width: 2.5rem;
-  height: 2.5rem;
-  border-radius: 50%;
-  border: 2px solid rgba(255, 255, 255, 0.1);
-  border-top-color: rgba(120, 200, 255, 0.92);
-  animation: focus-mode-transition-spin 0.85s linear infinite;
-}
-
-.focus-mode-transition-overlay__label {
-  font-family: 'JetBrains Mono', ui-monospace, monospace;
-  font-size: 0.75rem;
-  font-weight: 600;
-  letter-spacing: 0.12em;
-  text-transform: uppercase;
-  color: rgba(148, 163, 184, 0.92);
-}
-
-@keyframes focus-mode-transition-spin {
-  to {
-    transform: rotate(360deg);
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .focus-mode-transition-overlay__spinner {
-    animation: none;
-    border-top-color: rgba(200, 220, 255, 0.5);
-  }
-}
-
-/* —— Focus mode —— */
-
-.focus-mode-launch {
-  --focus-surface: linear-gradient(150deg, #161b26 0%, #0a0d12 55%, #080a0e 100%);
-
-  position: fixed;
-  /* Match globe column: center of (100vw − sidebar), same as app-root --sidebar-inset */
-  left: calc(50vw - var(--sidebar-inset, 0px) / 2);
-  /* Vertical center of the bottom quarter of the viewport (75%–100%) */
-  top: 87.5%;
-  transform: translate(-50%, -50%);
-  z-index: 70;
-  min-width: 3.1rem;
-  min-height: 3.1rem;
-  /* Horizontal padding must match L/R or the rainbow ring looks thicker on the wider side */
-  padding: 0.55rem 0.95rem;
-  border: none;
-  background: none;
-  cursor: pointer;
-  border-radius: 999px;
-  overflow: visible;
-  transition:
-    top 0.38s cubic-bezier(0.22, 1, 0.36, 1),
-    left 0.38s cubic-bezier(0.22, 1, 0.36, 1),
-    transform 0.38s cubic-bezier(0.22, 1, 0.36, 1),
-    padding 0.28s ease,
-    filter 0.2s ease;
-}
-
-.focus-mode-launch--exit {
-  left: auto;
-  right: 1rem;
-  top: 1rem;
-  transform: none;
-  padding: 0.45rem 0.65rem;
-}
-
-.focus-mode-launch:focus-visible {
-  outline: 2px solid rgba(255, 255, 255, 0.85);
-  outline-offset: 3px;
-}
-
-.focus-mode-launch:hover {
-  filter: drop-shadow(0 6px 18px rgba(236, 72, 153, 0.35));
-}
-
-.focus-mode-launch:active {
-  transform: translate(-50%, -50%) scale(1.02);
-}
-
-.focus-mode-launch--exit:hover {
-  filter: drop-shadow(0 6px 18px rgba(236, 72, 153, 0.35));
-}
-
-.focus-mode-launch--exit:active {
-  transform: scale(1.02);
-}
-
-.focus-mode-launch--exit.focus-mode-launch--beneath-pane {
-  position: relative;
-  left: auto;
-  right: auto;
-  top: auto;
-  transform: none;
-  flex-shrink: 0;
-  margin-top: 0.35rem;
-  pointer-events: auto;
-}
-
-.focus-mode-launch--beneath-pane:active {
-  transform: scale(1.02);
-}
-
-.focus-mode-launch::before,
-.focus-mode-launch::after {
-  content: '';
-  position: absolute;
-  left: -2px;
-  top: -2px;
-  width: calc(100% + 4px);
-  height: calc(100% + 4px);
-  border-radius: 999px;
-  z-index: 0;
-  background: linear-gradient(
-    45deg,
-    #ff006e,
-    #ff5c00,
-    #ffbe0b,
-    #fb5607,
-    #ff006e,
-    #8338ec,
-    #3a86ff,
-    #06d6a0,
-    #00bbf9,
-    #ff006e
-  );
-  background-size: 400%;
-  animation: focus-mode-rainbow-flow 45s linear infinite;
-}
-
-.focus-mode-launch::after {
-  filter: blur(26px);
-  opacity: 0.95;
-}
-
-.focus-mode-launch:hover::after {
-  filter: blur(32px) brightness(1.08);
-}
-
-.focus-mode-launch__face {
-  position: relative;
-  z-index: 1;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 0.5rem;
-  min-height: 2.75rem;
-  /* Symmetric inset — outer padding already frames the ring evenly */
-  padding: 0 0.65rem;
-  border-radius: 999px;
-  background: var(--focus-surface);
-  box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.1),
-    inset 0 -1px 0 rgba(0, 0, 0, 0.35),
-    0 3px 14px rgba(0, 0, 0, 0.5);
-  color: rgba(255, 248, 252, 0.95);
-}
-
-.focus-mode-launch--exit .focus-mode-launch__face {
-  min-height: 2.5rem;
-  padding: 0 0.5rem;
-}
-
-.focus-mode-launch__bolt {
-  flex-shrink: 0;
-  width: 1.35rem;
-  height: 1.35rem;
-  filter: drop-shadow(0 0 10px rgba(255, 200, 255, 0.45));
-}
-
-.focus-mode-launch__label {
-  font-family: 'JetBrains Mono', ui-monospace, monospace;
-  font-size: 0.78rem;
-  font-weight: 700;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
-  white-space: nowrap;
-  /* Bolt on the left pulls the label; trailing padding after MODE / FOCUS centers the line in the pill */
-  padding-inline-end: 0.4rem;
-}
-
-@media (max-width: 520px) {
-  .focus-mode-launch {
-    padding: 0.5rem;
-  }
-
-  .focus-mode-launch__label {
-    position: absolute;
-    width: 1px;
-    height: 1px;
-    padding: 0;
-    margin: -1px;
-    overflow: hidden;
-    clip: rect(0, 0, 0, 0);
-    white-space: nowrap;
-    border: 0;
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .focus-mode-launch::before,
-  .focus-mode-launch::after {
-    animation: none;
-    background-position: 0 0;
-  }
-}
-
-@keyframes focus-mode-rainbow-flow {
   0% {
     background-position: 0 0;
   }

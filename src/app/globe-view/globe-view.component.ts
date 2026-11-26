@@ -100,8 +100,6 @@ export class GlobeViewComponent implements AfterViewInit, OnDestroy, OnChanges {
   @Input() sidebarOpen = false;
   /** While true, globe width follows inset immediately (sidebar drag resize). */
   @Input() @HostBinding('class.globe-inset-snap') sidebarInsetSnap = false;
-  /** Corner mini-globe: fixed size, no zoom/rotate (Focus mode). */
-  @Input() @HostBinding('class.globe-view--focus') focusMode = false;
   @Input() selectedStream: GlobeStreamPoint | null = null;
   /** Sidebar radio selection — used to fly the camera to the station. */
   @Input() selectedRadio: GlobeRadioSelection | null = null;
@@ -126,12 +124,8 @@ export class GlobeViewComponent implements AfterViewInit, OnDestroy, OnChanges {
   private readonly minCameraAltitude = 0.006;
   /** Camera distance in globe radii; larger = more zoomed out */
   private readonly initialGlobeAltitude = 2.65;
-  /** OrbitControls idle spin — default sidebar view. */
+  /** OrbitControls idle spin. */
   private readonly orbitAutoRotateSpeedDefault = 0.04;
-  /** Faster idle spin in Focus mini-globe (zoomed out — needs visible motion). */
-  private readonly orbitAutoRotateSpeedFocus = 0.15;
-  /** Animate back to `initialGlobe*` when entering Focus (matches first-visit framing). */
-  private readonly focusModeInitialViewTransitionMs = 700;
   private readonly selectedFocusAltitude = 0.42;
   private readonly selectedFocusTransitionMs = 900;
   private readonly markerRadiusMax = 0.28;
@@ -206,8 +200,6 @@ export class GlobeViewComponent implements AfterViewInit, OnDestroy, OnChanges {
   private hoveredMarkerId: string | null = null;
 
   private bloomConfigured = false;
-  /** Bloom pass — disabled in Focus mode so EffectComposer preserves transparent clear (no dark ring). */
-  private globeBloomPass: InstanceType<typeof UnrealBloomPass> | null = null;
   /**
    * UnrealBloom uses screen luminance. Day texture must peak *below* `globeBloomThreshold`
    * (after `globeDayTextureBloomCap`); Twitch purple + border lines sit a bit above after lighting.
@@ -221,13 +213,6 @@ export class GlobeViewComponent implements AfterViewInit, OnDestroy, OnChanges {
   private readonly globeAtmosphereColor = 'rgba(255, 255, 255, 0.42)';
   /** Thickness in globe-radius units (library default 0.15). */
   private readonly globeAtmosphereAltitude = 0.04;
-  /**
-   * Focus mode: bloom off — day texture is normally capped at `globeDayTextureBloomCap` (0.28) so
-   * clouds don’t bloom; without bloom that cap leaves the planet very dark. Raise cap in Focus only.
-   */
-  private readonly focusGlobeDayTextureCap = 0.98;
-  /** Extra multiplier after mix (night + day). */
-  private readonly focusGlobeLuminanceGain = 1.72;
 
   private readonly geoJsonUrl =
     'https://raw.githubusercontent.com/vasturiano/globe.gl/master/example/datasets/ne_110m_admin_0_countries.geojson';
@@ -292,19 +277,8 @@ export class GlobeViewComponent implements AfterViewInit, OnDestroy, OnChanges {
     if (changes['selectedStream'] || changes['selectedRadio']) {
       queueMicrotask(() => this.refreshMapMarkersOnGlobe());
     }
-    if (changes['sidebarOpen'] || changes['focusMode']) {
+    if (changes['sidebarOpen']) {
       queueMicrotask(() => this.scheduleGlobeLayoutSync());
-    }
-    if (changes['focusMode']) {
-      const enteringFocus =
-        changes['focusMode'].currentValue === true &&
-        changes['focusMode'].previousValue !== true;
-      queueMicrotask(() => {
-        this.applyFocusModeRendering();
-        if (enteringFocus) {
-          this.resetGlobeToInitialViewForFocus();
-        }
-      });
     }
   }
 
@@ -579,14 +553,12 @@ export class GlobeViewComponent implements AfterViewInit, OnDestroy, OnChanges {
       globe.globeMaterial(mat);
 
       /*
-       * Defer non-focus atmosphere / bloom / brightness to after globe.gl finishes internal setup.
-       * Synchronous apply here often leaves the default thick atmosphere limb until something
-       * (e.g. exiting Focus mode) calls applyFocusModeRendering again — same fix as focusMode
-       * changes, which already use queueMicrotask.
+       * Defer atmosphere until globe.gl finishes internal setup. A synchronous apply here
+       * often leaves the default thick atmosphere limb.
        */
       queueMicrotask(() => {
         if (!this.alive || !this.globe) return;
-        this.applyFocusModeRendering();
+        this.applyGlobePresentation();
       });
 
       this.rotateTimer = setTimeout(() => {
@@ -641,7 +613,7 @@ export class GlobeViewComponent implements AfterViewInit, OnDestroy, OnChanges {
           /* ignore */
         }
         if (this.alive && this.globe) {
-          this.applyFocusModeRendering();
+          this.applyGlobePresentation();
         }
         this.introAnimationActive = true;
         this.introAnimationStartTime = performance.now();
@@ -660,81 +632,24 @@ export class GlobeViewComponent implements AfterViewInit, OnDestroy, OnChanges {
     r.setPixelRatio(Math.min(dpr, 1.5));
   }
 
-  /**
-   * Focus mode: transparent clear, no atmosphere halo, no border paths (they sit above the
-   * surface and bloom as a dark ring), and bloom disabled so EffectComposer keeps alpha.
-   */
-  /** Fly to the same POV as first load — used when entering Focus after zooming on the main globe. */
-  private resetGlobeToInitialViewForFocus(): void {
-    if (!this.globe || !this.focusMode) return;
-    this.globe.pointOfView(
-      {
-        lat: this.initialGlobeLat,
-        lng: this.initialGlobeLng,
-        altitude: this.initialGlobeAltitude,
-      },
-      this.focusModeInitialViewTransitionMs,
-    );
-  }
-
-  private applyFocusModeRendering(): void {
-    this.applyGlobeBackdropMode();
+  /** Black backdrop, thin atmosphere, and country borders after globe.gl setup. */
+  private applyGlobePresentation(): void {
     if (!this.globe) return;
-    this.applyAtmosphereForFocus(this.globe);
-    this.applyGeoLayers(this.globe);
-    this.applyBloomForFocus();
-    this.applyFocusGlobeBrightness();
-  }
-
-  /**
-   * Updates uniforms on the **live** globe material from globe.gl — `this.dayNightMaterial` can
-   * diverge from `globe.globeMaterial()` after internal updates, so edits would be no-ops.
-   */
-  private applyFocusGlobeBrightness(): void {
-    if (!this.globe) return;
-    const mat = this.globe.globeMaterial() as THREE.ShaderMaterial;
-    if (!(mat instanceof THREE.ShaderMaterial) || !mat.uniforms) return;
-
-    const gain = mat.uniforms['luminanceGain'];
-    const cap = mat.uniforms['globeDayTextureCap'];
-    if (gain) {
-      gain.value = this.focusMode ? this.focusGlobeLuminanceGain : 1.0;
-    }
-    if (cap) {
-      cap.value = this.focusMode
-        ? this.focusGlobeDayTextureCap
-        : this.globeDayTextureBloomCap;
-    }
-    this.dayNightMaterial = mat;
-  }
-
-  private applyGlobeBackdropMode(): void {
-    if (!this.globe) return;
-    if (this.focusMode) {
-      this.globe.backgroundColor('rgba(0,0,0,0)');
-    } else {
-      this.globe.backgroundColor('#000000');
-    }
+    this.globe.backgroundColor('#000000');
     const canvas = this.globe.renderer()?.domElement as HTMLCanvasElement | undefined;
     if (canvas) {
-      canvas.style.background = this.focusMode ? 'transparent' : '';
+      canvas.style.background = '';
     }
-  }
-
-  private applyAtmosphereForFocus(globe: GlobeInstance): void {
-    if (this.focusMode) {
-      globe.showAtmosphere(false);
-    } else {
-      globe
-        .showAtmosphere(true)
-        .atmosphereColor(this.globeAtmosphereColor)
-        .atmosphereAltitude(this.globeAtmosphereAltitude);
-    }
+    this.globe
+      .showAtmosphere(true)
+      .atmosphereColor(this.globeAtmosphereColor)
+      .atmosphereAltitude(this.globeAtmosphereAltitude);
+    this.applyGeoLayers(this.globe);
   }
 
   private applyGeoLayers(globe: GlobeInstance): void {
-    const feats = this.focusMode ? [] : (this.countryFeatures ?? []);
-    const paths = this.focusMode ? [] : (this.borderPaths ?? []);
+    const feats = this.countryFeatures ?? [];
+    const paths = this.borderPaths ?? [];
     globe
       .polygonsData(feats)
       .polygonAltitude(() => 0.0015)
@@ -766,11 +681,6 @@ export class GlobeViewComponent implements AfterViewInit, OnDestroy, OnChanges {
       })
       .pathResolution(1)
       .pathTransitionDuration(0);
-  }
-
-  private applyBloomForFocus(): void {
-    if (!this.globeBloomPass) return;
-    this.globeBloomPass.enabled = !this.focusMode;
   }
 
   private onGlobeAltitudeChanged(globe: GlobeInstance, altitude: number): void {
@@ -829,7 +739,6 @@ export class GlobeViewComponent implements AfterViewInit, OnDestroy, OnChanges {
       this.globeBloomRadius,
       this.globeBloomThreshold,
     );
-    this.globeBloomPass = bloomPass;
     composer.addPass(bloomPass);
     this.bloomConfigured = true;
   }
@@ -1027,7 +936,7 @@ export class GlobeViewComponent implements AfterViewInit, OnDestroy, OnChanges {
     this.globe.customLayerData(this.mergeMapPoints());
   }
 
-  /** OrbitControls: Focus = drag rotate only (no zoom/pan); else sidebar + auto-rotate. */
+  /** OrbitControls: zoom, pan, and idle spin unless the sidebar is open. */
   private applyOrbitPolicies(): void {
     const c = this.globe?.controls?.() as
       | {
@@ -1039,14 +948,6 @@ export class GlobeViewComponent implements AfterViewInit, OnDestroy, OnChanges {
         }
       | undefined;
     if (!c) return;
-    if (this.focusMode) {
-      c.enableZoom = false;
-      c.enableRotate = true;
-      c.enablePan = false;
-      c.autoRotate = true;
-      c.autoRotateSpeed = this.orbitAutoRotateSpeedFocus;
-      return;
-    }
     c.autoRotateSpeed = this.orbitAutoRotateSpeedDefault;
     c.enableZoom = true;
     c.enableRotate = true;
@@ -1116,10 +1017,6 @@ export class GlobeViewComponent implements AfterViewInit, OnDestroy, OnChanges {
   }
 
   private syncSelectedMapFocus(): void {
-    if (this.focusMode) {
-      return;
-    }
-
     const channel = this.selectedStream?.channelLogin ?? null;
     const idx =
       channel === null || !this.streamPoints.length

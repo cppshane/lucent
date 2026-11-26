@@ -1,40 +1,23 @@
-@if (focusModeTransitionOverlay) {
-  <div
-    class="focus-mode-transition-overlay"
-    role="status"
-    aria-live="polite"
-    aria-busy="true"
-  >
-    <div class="focus-mode-transition-overlay__inner">
-      <span class="focus-mode-transition-overlay__spinner" aria-hidden="true"></span>
-      <span class="focus-mode-transition-overlay__label">Loading…</span>
-    </div>
+<div class="site-brand">
+  <h1 class="site-title">lucent.earth</h1>
+  <div class="site-credits" aria-label="Source code">
+    <a
+      class="site-credits-link"
+      href="https://github.com/cppshane/lucent"
+      target="_blank"
+      rel="noopener noreferrer"
+      >GitHub</a
+    >
   </div>
-}
-
-@if (!focusMode) {
-  <div class="site-brand">
-    <h1 class="site-title">lucent.earth</h1>
-    <div class="site-credits" aria-label="Source code">
-      <a
-        class="site-credits-link"
-        href="https://github.com/cppshane/lucent"
-        target="_blank"
-        rel="noopener noreferrer"
-        >GitHub</a
-      >
-    </div>
-  </div>
-}
-@if (!focusMode) {
-  <button
-    type="button"
-    class="stream-search-launch"
-    [class.stream-search-launch--panel-open]="searchLaunchShowsClose"
-    (click)="onSearchToggleClick()"
-    [attr.aria-label]="searchLaunchShowsClose ? 'Close panel' : 'Open stream search'"
-    [attr.title]="searchLaunchShowsClose ? 'Close' : 'Browse live streams'"
-  >
+</div>
+<button
+  type="button"
+  class="stream-search-launch"
+  [class.stream-search-launch--panel-open]="searchLaunchShowsClose"
+  (click)="onSearchToggleClick()"
+  [attr.aria-label]="searchLaunchShowsClose ? 'Close panel' : 'Open stream search'"
+  [attr.title]="searchLaunchShowsClose ? 'Close' : 'Browse live streams'"
+>
   <span class="stream-search-launch__face">
     <span class="stream-search-launch__icons" aria-hidden="true">
       <svg
@@ -61,170 +44,9 @@
       </svg>
     </span>
   </span>
-  </button>
-}
-
-@if (focusModeLaunchVisible) {
-  <button
-    type="button"
-    class="focus-mode-launch"
-    (click)="toggleFocusMode()"
-    aria-label="Enter Focus mode"
-    title="Focus mode — corner globe and focus timer"
-  >
-    <span class="focus-mode-launch__face">
-      <svg
-        class="focus-mode-launch__bolt"
-        viewBox="0 0 24 24"
-        fill="currentColor"
-        aria-hidden="true"
-      >
-        <path
-          d="M11 21h-1l1-7H7.5c-.58 0-.57-.32-.38-.66.19-.34.05-.08.07-.12C8.48 10.94 10.42 7.54 13 3h1l-1 7h3.5c.49 0 .56.33.47.51l-.07.15C12.96 17.55 11 21 11 21z"
-        />
-      </svg>
-      <span class="focus-mode-launch__label">Focus Mode</span>
-    </span>
-  </button>
-}
-
-@if (focusMode) {
-  <div class="focus-stream-layer">
-    <div class="focus-stream-layer__cover" inert aria-hidden="true">
-      @if (focusStreamEmbedUrl) {
-        <iframe
-          class="focus-stream-layer__iframe"
-          [src]="focusStreamEmbedUrl"
-          [title]="focusStreamIframeTitle"
-          tabindex="-1"
-          allowfullscreen
-          allow="autoplay; fullscreen; picture-in-picture"
-        ></iframe>
-      } @else {
-        <div class="focus-stream-layer__blank" aria-hidden="true"></div>
-      }
-    </div>
-    <div class="focus-stream-layer__column">
-      <div class="focus-stream-layer__stack">
-        <div class="focus-stream-layer__pane">
-          <app-focus-pomodoro
-            [soundMenuOpen]="focusSoundMenuVisible"
-            (timerPlayClicked)="onFocusEmbedAutoplayAfterPomodoroStart()"
-            (soundMenuToggle)="toggleFocusSoundMenu()"
-            (soundMenuCloseRequest)="onSoundMenuCloseFromPomodoro()"
-          />
-
-          @if (focusSoundMenuVisible) {
-            <section
-              class="focus-pane-sound focus-pane-sound--panel"
-              role="region"
-              aria-label="Sound and ambient audio"
-            >
-              <h3 class="focus-pane-sound__eyebrow">Sound</h3>
-              <label class="focus-pane-sound__field focus-pane-sound__field--row">
-                <input
-                  type="checkbox"
-                  [checked]="focusStreamAudioOn"
-                  (change)="toggleFocusStreamAudio()"
-                />
-                <span>Stream audio</span>
-              </label>
-              <p class="focus-pane-sound__hint">
-                Off by default — turn on to hear the main stream (may reload the player).
-              </p>
-
-              @if (selectedRadio) {
-                <div class="focus-pane-sound__block" role="region" aria-label="Radio">
-                  <span class="focus-pane-sound__label">Radio</span>
-                  <p class="focus-pane-sound__title">{{ selectedRadio.station.name }}</p>
-                  @if (focusRadioResolving) {
-                    <p class="focus-pane-sound__status">Resolving stream…</p>
-                  } @else if (focusRadioPlayUrl) {
-                    <audio
-                      class="focus-pane-sound__radio-audio"
-                      [src]="focusRadioPlayUrl"
-                      controls
-                      playsinline
-                      preload="metadata"
-                      controlsList="nodownload"
-                    ></audio>
-                  } @else if (focusRadioResolveFailed) {
-                    <p class="focus-pane-sound__status">Could not load this station.</p>
-                  }
-                </div>
-              }
-
-              <label class="focus-pane-sound__field">
-                <span>Lo-fi beats</span>
-                <select
-                  class="focus-pane-sound__input"
-                  (change)="onFocusLofiChange($event)"
-                >
-                  @for (opt of focusLofiOptions; track opt.id) {
-                    <option [value]="opt.id" [selected]="opt.id === focusLofiSelectionId">
-                      {{ opt.label }}
-                    </option>
-                  }
-                </select>
-              </label>
-            </section>
-          }
-        </div>
-      </div>
-      <button
-        type="button"
-        class="focus-mode-launch focus-mode-launch--exit focus-mode-launch--beneath-pane"
-        (click)="toggleFocusMode()"
-        aria-label="Exit Focus mode"
-        title="Exit Focus mode"
-      >
-        <span class="focus-mode-launch__face">
-          <svg
-            class="focus-mode-launch__bolt"
-            viewBox="0 0 24 24"
-            fill="currentColor"
-            aria-hidden="true"
-          >
-            <path
-              d="M11 21h-1l1-7H7.5c-.58 0-.57-.32-.38-.66.19-.34.05-.08.07-.12C8.48 10.94 10.42 7.54 13 3h1l-1 7h3.5c.49 0 .56.33.47.51l-.07.15C12.96 17.55 11 21 11 21z"
-            />
-          </svg>
-          <span class="focus-mode-launch__label">Exit focus</span>
-        </span>
-      </button>
-    </div>
-  </div>
-}
-
-@if (focusMode && focusLofiEmbedUrl) {
-  <div class="focus-lofi-dock" aria-label="Lo-fi ambient player">
-    <iframe
-      #lofiEmbed
-      class="focus-lofi-dock__iframe"
-      [src]="focusLofiEmbedUrl"
-      title="Lo-fi ambient music"
-      allowfullscreen
-      allow="autoplay; fullscreen; encrypted-media; picture-in-picture"
-    ></iframe>
-    @if (focusLofiSoundGateVisible) {
-      <div class="focus-lofi-dock__gate" role="presentation">
-        <button
-          type="button"
-          class="focus-lofi-dock__sound-btn"
-          (click)="unlockFocusLofiSound(lofiEmbed)"
-        >
-          Enable sound
-        </button>
-        <p class="focus-lofi-dock__gate-hint">
-          Browsers block autoplay with audio from a menu alone — one click enables volume.
-        </p>
-      </div>
-    }
-  </div>
-}
+</button>
 
 <app-globe-view
-  [focusMode]="focusMode"
   [sidebarOpen]="sidebarOpen"
   [sidebarInsetSnap]="sidebarPanelResizing"
   [selectedStream]="selectedStream"
@@ -235,7 +57,7 @@
   (radioSelected)="onRadioSelected($event)"
   (streamsCatalogChange)="onStreamsCatalog($event)"
 />
-@if (sidebarOpen && !(focusMode && selectedStream)) {
+@if (sidebarOpen) {
   <app-stream-sidebar
     [stream]="selectedStream"
     [allStreams]="allStreams"
