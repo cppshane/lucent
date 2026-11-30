@@ -55,3 +55,18 @@ Thumbs.db
 /test-results/
 /playwright-report/
 /playwright/.cache/
+
+# Capacitor native build output (the android/ and ios/ projects stay tracked)
+android/.gradle
+android/build
+android/app/build
+android/local.properties
+android/.idea
+android/captures
+android/app/src/main/assets/public
+ios/App/Pods
+ios/App/build
+ios/App/App/public
+ios/DerivedData
+ios/App/App.xcworkspace/xcuserdata
+*.iml
