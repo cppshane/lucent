@@ -45,11 +45,6 @@ export class AppComponent implements OnInit {
     );
   }
 
-  /** Focus entry is desktop-only — portable layout skips the lightning control */
-  get focusModeLaunchVisible(): boolean {
-    return !this.focusMode && !this.portableUiActive;
-  }
-
   /** X vs magnifier: updates on close *start*, not when the panel unmounts. */
   get searchLaunchShowsClose(): boolean {
     return this.sidebarOpen && !this.panelCloseAnimationStarted;
