@@ -14,7 +14,7 @@ export const environment = {
    * per HTTP call. Each JSON request body includes a limit and a zero-based offset.
    * Mirror: `Lucent:RadioStationSearchLimit` in LucentApi `appsettings.json` (API does not call Radio Browser).
    */
-  radioStationSearchLimit: 5000,
+  radioStationSearchLimit: 1000,
   /**
    * When the station’s `<audio>` exposes `seekable` ranges (time-shifted / buffered web radio),
    * don’t allow seeking further back than this many seconds behind the range end (≈ live edge).

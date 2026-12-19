@@ -12,6 +12,6 @@ export const environment = {
    */
   radioBrowserBaseUrl: 'https://de1.api.radio-browser.info',
   /** Target station count for the globe; >1000 uses paged Radio Browser requests. See appsettings `RadioStationSearchLimit` if you keep them aligned. */
-  radioStationSearchLimit: 5000,
+  radioStationSearchLimit: 1000,
   radioPlaybackMaxSeekBackSeconds: 60,
 };
