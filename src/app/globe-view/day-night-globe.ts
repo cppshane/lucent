@@ -37,7 +37,7 @@ uniform vec2 sunPosition;
 uniform vec2 globeRotation;
 /** Limits Blue Marble peaks before mixing so UnrealBloom (full-frame) ignores clouds/snow. */
 uniform float globeDayTextureCap;
-/** 1 default; raised in Focus when bloom is off (globe terrain only). */
+/** Brightness multiplier after the day/night mix. 1 leaves the textures unchanged. */
 uniform float luminanceGain;
 
 in vec3 vNormal;
