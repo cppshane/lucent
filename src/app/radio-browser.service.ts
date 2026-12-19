@@ -7,7 +7,7 @@ import { pickRadioUrlPayload, toGlobeRadioPoint, type GlobeRadioPoint } from './
 /** Descriptive client id for Radio Browser (they request a speaking User-Agent). */
 export const RADIO_BROWSER_USER_AGENT = 'LucentEarth/1.0';
 
-/** Radio Browser clamps each `/json/stations/search` response; use `?offset=` on the URL to page past it. */
+/** Maximum number of stations per Radio Browser search page. */
 export const RADIO_BROWSER_MAX_STATIONS_PER_REQUEST = 1000;
 
 @Injectable({ providedIn: 'root' })
@@ -21,14 +21,15 @@ export class RadioBrowserService {
     });
   }
 
-  private searchBodyForPage(pageLimit: number): object[] {
-    return [
-      { name: 'has_geo_info', value: true },
-      { name: 'hidebroken', value: true },
-      { name: 'limit', value: pageLimit },
-      { name: 'order', value: 'votes' },
-      { name: 'reverse', value: true },
-    ];
+  private searchBodyForPage(limit: number, offset: number) {
+    return {
+      has_geo_info: true,
+      hidebroken: true,
+      limit,
+      offset,
+      order: 'votes',
+      reverse: true,
+    };
   }
 
   private mapSearchPayload(payload: unknown): GlobeRadioPoint[] {
@@ -43,22 +44,22 @@ export class RadioBrowserService {
    * (dev: `proxy.conf.json` → de1). No LucentApi hop — target count is
    * `environment.radioStationSearchLimit`. The API returns at most
    * {@link RADIO_BROWSER_MAX_STATIONS_PER_REQUEST} per call; larger totals use sequential
-   * `?offset=` pages (offset in the JSON body is not applied reliably for POST).
+   * pages with `limit` and `offset` in the JSON body.
    */
   searchStationsWithGeo(): Observable<GlobeRadioPoint[]> {
     const desired = Math.max(0, Math.floor(environment.radioStationSearchLimit));
     if (desired === 0) return of([]);
 
-    const base = `${environment.radioBrowserBaseUrl}/json/stations/search`;
+    const url = `${environment.radioBrowserBaseUrl}/json/stations/search`;
     const cap = RADIO_BROWSER_MAX_STATIONS_PER_REQUEST;
     const hdr = this.headers();
 
     const pageRequests: Observable<GlobeRadioPoint[]>[] = [];
     for (let skip = 0; skip < desired; skip += cap) {
       const pageLimit = Math.min(cap, desired - skip);
-      const url = `${base}?offset=${skip}`;
+      const body = this.searchBodyForPage(pageLimit, skip);
       pageRequests.push(
-        this.http.post<unknown>(url, this.searchBodyForPage(pageLimit), { headers: hdr }).pipe(
+        this.http.post<unknown>(url, body, { headers: hdr }).pipe(
           map((payload) => this.mapSearchPayload(payload)),
           catchError((err) => {
             console.error('Radio Browser search failed:', err);

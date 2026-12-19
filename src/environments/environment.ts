@@ -11,8 +11,7 @@ export const environment = {
   radioBrowserBaseUrl: '/radio-browser',
   /**
    * Target count of geo-located stations for globe markers. Radio Browser returns at most 1000
-   * per HTTP call; the client pages with `?offset=` only when this value is **greater than 1000**.
-   * (At 500 you will see a single `offset=0` request in DevTools — that is expected.)
+   * per HTTP call. Each JSON request body includes a limit and a zero-based offset.
    * Mirror: `Lucent:RadioStationSearchLimit` in LucentApi `appsettings.json` (API does not call Radio Browser).
    */
   radioStationSearchLimit: 5000,
