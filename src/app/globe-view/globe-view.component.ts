@@ -14,6 +14,7 @@ import {
   SimpleChanges,
   ViewChild,
 } from '@angular/core';
+import { RadioMarkers } from './radio-markers';
 import Globe from 'globe.gl';
 import type { GlobeInstance } from 'globe.gl';
 import * as THREE from 'three';
@@ -169,14 +170,8 @@ export class GlobeViewComponent implements AfterViewInit, OnDestroy, OnChanges {
   /** Kick — green glow (Gemini-geolocated IRL). */
   private readonly streamMarkerColorKick = 'rgba(64, 220, 130, 1)';
   private readonly streamMarkerHoverColorKick = 'rgba(150, 255, 200, 0.99)';
-  /** Radio markers: short white cylinders, narrower than stream bars. */
-  private readonly radioMarkerRadiusScale = 0.38;
-  /** Globe-radius fraction for fixed radio cylinder height (streams scale with viewers). */
-  private readonly radioPointAltitude = 0.0048;
-  private readonly radioMarkerColor = 'rgba(248, 248, 252, 1)';
-  private readonly radioMarkerHoverColor = 'rgba(255, 255, 255, 1)';
-  private readonly radioMarkerEmissiveIntensity = 0.88;
-  private readonly radioMarkerHoverEmissiveIntensity = 1.12;
+  private readonly radioLayer = {};
+  private radioMarkers?: RadioMarkers;
   /**
    * three-globe uses MeshLambertMaterial for stream cylinders. Emissive brings luminance
    * over the bloom threshold; hover tint is already bright — use a lower intensity there.
@@ -299,6 +294,7 @@ export class GlobeViewComponent implements AfterViewInit, OnDestroy, OnChanges {
 
     if (this.globe) {
       try {
+        this.radioMarkers?.dispose();
         this.globe._destructor();
       } catch {
         /* ignore */
@@ -492,16 +488,29 @@ export class GlobeViewComponent implements AfterViewInit, OnDestroy, OnChanges {
 
     globe
       .pointsData([])
-      .customThreeObject((d: object) =>
-        this.createMapMarkerGroup(d as GlobeMapPoint),
-      )
-      .customThreeObjectUpdate((obj, d) =>
-        this.updateMapMarkerGroup(
-          obj as THREE.Group,
-          d as GlobeMapPoint,
+      .customThreeObject((d: object) => {
+        if (d !== this.radioLayer) return this.createMapMarkerGroup(d as GlobeStreamPoint);
+        return this.radioMarkers = new RadioMarkers(
+          this.getStreamCylinderGeometry(),
           globe.getGlobeRadius(),
-        ),
-      );
+          this.markerHitTargetRadiusFactor,
+          this.markerHitTargetHeightFactor,
+        );
+      })
+      .customThreeObjectUpdate((obj, d) => {
+        if (d === this.radioLayer) {
+          const markers = obj as RadioMarkers;
+          markers.setStations(this.radioPoints);
+          markers.updateStyle(
+            this.currentMarkerBaseRadius(),
+            this.hoverRadius(),
+            this.hoveredMarkerId,
+            this.selectedRadio?.station.markerId,
+          );
+        } else {
+          this.updateMapMarkerGroup(obj as THREE.Group, d as GlobeStreamPoint, globe.getGlobeRadius());
+        }
+      });
 
     globe.onZoom((pov) => {
       const { altitude, lat, lng } = pov as {
@@ -796,17 +805,13 @@ export class GlobeViewComponent implements AfterViewInit, OnDestroy, OnChanges {
   }
 
   /** Wider/taller invisible cylinder for picking; visible bar is a child (globe.gl resolves `__data` on the group). */
-  private createMapMarkerGroup(d: GlobeMapPoint): THREE.Group {
+  private createMapMarkerGroup(d: GlobeStreamPoint): THREE.Group {
     const group = new THREE.Group();
     const geom = this.getStreamCylinderGeometry();
     const hit = new THREE.Mesh(geom, this.getStreamMarkerHitMaterial());
     hit.name = this.streamMarkerHitName;
     const visMat = new THREE.MeshLambertMaterial({ transparent: false });
-    if (isGlobeRadioPoint(d)) {
-      this.applyRadioMarkerAppearance(visMat, d);
-    } else {
-      this.applyStreamMarkerAppearance(visMat, d);
-    }
+    this.applyStreamMarkerAppearance(visMat, d);
     const vis = new THREE.Mesh(geom, visMat);
     vis.name = this.streamMarkerVisibleName;
     group.add(hit);
@@ -823,24 +828,8 @@ export class GlobeViewComponent implements AfterViewInit, OnDestroy, OnChanges {
     );
   }
 
-  private radioMarkerHighlighted(d: GlobeRadioPoint): boolean {
-    return (
-      d.markerId === this.hoveredMarkerId ||
-      (this.selectedRadio !== null &&
-        d.markerId === this.selectedRadio.station.markerId)
-    );
-  }
-
-  private applyRadioMarkerAppearance(
-    mat: THREE.MeshLambertMaterial,
-    d: GlobeRadioPoint,
-  ): void {
-    const hi = this.radioMarkerHighlighted(d);
-    mat.color.set(hi ? this.radioMarkerHoverColor : this.radioMarkerColor);
-    mat.emissive.copy(mat.color);
-    mat.emissiveIntensity = hi
-      ? this.radioMarkerHoverEmissiveIntensity
-      : this.radioMarkerEmissiveIntensity;
+  private hoverRadius(): number {
+    return Math.min(this.markerRadiusMax * 1.1, this.currentMarkerBaseRadius() * this.markerHoverScale);
   }
 
   private applyStreamMarkerAppearance(
@@ -870,7 +859,7 @@ export class GlobeViewComponent implements AfterViewInit, OnDestroy, OnChanges {
 
   private updateMapMarkerGroup(
     group: THREE.Group,
-    d: GlobeMapPoint,
+    d: GlobeStreamPoint,
     globeRadius: number,
   ): void {
     const vis = group.getObjectByName(
@@ -882,17 +871,10 @@ export class GlobeViewComponent implements AfterViewInit, OnDestroy, OnChanges {
     if (!vis || !hit) return;
 
     const mat = vis.material as THREE.MeshLambertMaterial;
-    if (isGlobeRadioPoint(d)) {
-      this.applyRadioMarkerAppearance(mat, d);
-    } else {
-      this.applyStreamMarkerAppearance(mat, d);
-    }
+    this.applyStreamMarkerAppearance(mat, d);
 
     const baseR = this.currentMarkerBaseRadius();
-    const hoverR = Math.min(
-      this.markerRadiusMax * 1.1,
-      baseR * this.markerHoverScale,
-    );
+    const hoverR = this.hoverRadius();
     const pxPerDeg = (2 * Math.PI * globeRadius) / 360;
 
     this.streamPolarToPosition(d.latitude, d.longitude, 0, globeRadius, group.position);
@@ -903,37 +885,21 @@ export class GlobeViewComponent implements AfterViewInit, OnDestroy, OnChanges {
     }
     group.lookAt(this.tmpGlobeCenter);
 
-    if (isGlobeRadioPoint(d)) {
-      const rDeg = this.radioMarkerHighlighted(d) ? hoverR : baseR;
-      const rs = Math.min(30, rDeg) * pxPerDeg * this.radioMarkerRadiusScale;
-      const h = Math.max(this.radioPointAltitude * globeRadius, 0.08);
-      vis.scale.set(rs, rs, h);
-      hit.scale.set(
-        rs * this.markerHitTargetRadiusFactor,
-        rs * this.markerHitTargetRadiusFactor,
-        h * this.markerHitTargetHeightFactor,
-      );
-    } else {
-      const alt = this.viewerCountToPointAltitude(d.viewerCount);
-      const rDeg = this.streamMarkerHighlighted(d) ? hoverR : baseR;
-      const rs = Math.min(30, rDeg) * pxPerDeg;
-      const h = Math.max(alt * globeRadius, 0.1);
-      vis.scale.set(rs, rs, h);
-      hit.scale.set(
-        rs * this.markerHitTargetRadiusFactor,
-        rs * this.markerHitTargetRadiusFactor,
-        h * this.markerHitTargetHeightFactor,
-      );
-    }
-  }
-
-  private mergeMapPoints(): GlobeMapPoint[] {
-    return [...this.streamPoints, ...this.radioPoints];
+    const alt = this.viewerCountToPointAltitude(d.viewerCount);
+    const rDeg = this.streamMarkerHighlighted(d) ? hoverR : baseR;
+    const rs = Math.min(30, rDeg) * pxPerDeg;
+    const h = Math.max(alt * globeRadius, 0.1);
+    vis.scale.set(rs, rs, h);
+    hit.scale.set(
+      rs * this.markerHitTargetRadiusFactor,
+      rs * this.markerHitTargetRadiusFactor,
+      h * this.markerHitTargetHeightFactor,
+    );
   }
 
   private refreshMapMarkersOnGlobe(): void {
     if (!this.alive || !this.globe) return;
-    this.globe.customLayerData(this.mergeMapPoints());
+    this.globe.customLayerData([...this.streamPoints, this.radioLayer]);
   }
 
   /** OrbitControls: zoom, pan, and idle spin unless the sidebar is open. */
