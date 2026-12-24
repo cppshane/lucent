@@ -1,3 +1,4 @@
+import { Capacitor } from '@capacitor/core';
 import { HttpClient, HttpHeaders } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { Observable, catchError, concat, map, of, reduce } from 'rxjs';
@@ -10,9 +11,20 @@ export const RADIO_BROWSER_USER_AGENT = 'LucentEarth/1.0';
 /** Maximum number of stations per Radio Browser search page. */
 export const RADIO_BROWSER_MAX_STATIONS_PER_REQUEST = 1000;
 
+export function isSecureStream(url: unknown): url is string {
+  if (typeof url !== 'string') return false;
+  try {
+    const parsed = new URL(url);
+    return parsed.protocol === 'https:' && !parsed.username && !parsed.password;
+  } catch {
+    return false;
+  }
+}
+
 @Injectable({ providedIn: 'root' })
 export class RadioBrowserService {
   private readonly http = inject(HttpClient);
+  private readonly secureOnly = Capacitor.isNativePlatform();
 
   private headers(): HttpHeaders {
     return new HttpHeaders({
@@ -35,6 +47,7 @@ export class RadioBrowserService {
   private mapSearchPayload(payload: unknown): GlobeRadioPoint[] {
     if (!Array.isArray(payload)) return [];
     return payload
+      .filter((r) => !this.secureOnly || isSecureStream(r?.url_resolved || r?.url))
       .map((r) => toGlobeRadioPoint(r))
       .filter((p): p is GlobeRadioPoint => p !== null);
   }
@@ -92,6 +105,7 @@ export class RadioBrowserService {
     const url = `${environment.radioBrowserBaseUrl}/json/url/${encodeURIComponent(stationuuid)}`;
     return this.http.post<unknown>(url, {}, { headers: this.headers() }).pipe(
       map((body) => pickRadioUrlPayload(body)),
+      map((url) => this.secureOnly && !isSecureStream(url) ? null : url),
       catchError((err) => {
         console.error('Radio Browser url notify failed:', err);
         return of(null);

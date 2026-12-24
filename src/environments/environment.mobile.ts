@@ -1,9 +1,6 @@
 export const environment = {
   production: true,
-  /**
-   * GA4 web stream: Lucent — https://lucent.earth (Stream ID 14352370694).
-   */
-  googleAnalyticsMeasurementId: 'G-CJJXL1TLPM',
+  googleAnalyticsMeasurementId: '',
   /**
    * Absolute, because the Capacitor shell is not served from lucent.earth.
    * Native HTTP (see `nativeHttpInterceptor`) sends this so the WebView origin

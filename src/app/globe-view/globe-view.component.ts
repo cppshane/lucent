@@ -209,8 +209,8 @@ export class GlobeViewComponent implements AfterViewInit, OnDestroy, OnChanges {
   /** Thickness in globe-radius units (library default 0.15). */
   private readonly globeAtmosphereAltitude = 0.04;
 
-  private readonly geoJsonUrl =
-    'https://raw.githubusercontent.com/vasturiano/globe.gl/master/example/datasets/ne_110m_admin_0_countries.geojson';
+  // Natural Earth 110m country boundaries, distributed with globe.gl's example datasets.
+  private readonly geoJsonUrl = '/globe/countries.geojson';
   /**
    * Equirectangular day + night (NASA Blue Marble + night lights), bundled under `public/globe/`.
    * Blended with a real-time terminator (see globe.gl day-night-cycle example).

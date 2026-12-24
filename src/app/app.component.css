@@ -42,7 +42,11 @@
 
 .site-credits-link {
   pointer-events: auto;
-  color: rgba(232, 234, 237, 0.48);
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding-right: 1rem;
+  color: rgba(232, 234, 237, 0.76);
   text-decoration: none;
   transition: color 0.15s ease;
 }
