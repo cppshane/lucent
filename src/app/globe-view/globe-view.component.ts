@@ -974,12 +974,21 @@ export class GlobeViewComponent implements AfterViewInit, OnDestroy, OnChanges {
   }
 
   /** Match WebGL canvas to host box (sidebar open/resize, window resize). */
+  private globeCovered = false;
+
   private syncGlobeLayout(): void {
     if (!this.alive || !this.globe) return;
     const box = this.globeHost.nativeElement;
     const w = Math.max(1, Math.floor(box.clientWidth));
     const h = Math.max(1, Math.floor(box.clientHeight));
     this.globe.width(w).height(h);
+    // The full-width mobile sidebar completely covers the WebGL canvas.
+    const covered = this.sidebarOpen && window.matchMedia('(max-width: 768px)').matches;
+    if (covered !== this.globeCovered) {
+      this.globeCovered = covered;
+      if (covered) this.globe.pauseAnimation();
+      else this.globe.resumeAnimation();
+    }
   }
 
   private syncSelectedMapFocus(): void {

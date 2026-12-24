@@ -746,3 +746,25 @@
   background: rgba(40, 180, 100, 0.3);
   border-color: rgba(120, 255, 190, 0.88);
 }
+
+.about-links {
+  flex: none;
+  display: flex;
+  justify-content: center;
+  margin-top: auto;
+  border-top: 1px solid #ffffff14;
+  padding-bottom: env(safe-area-inset-bottom, 0px);
+}
+.about-links a {
+  padding: 0 1rem;
+  line-height: 44px;
+  color: #aab6c6;
+  font-size: 0.75rem;
+  text-decoration: none;
+}
+.about-links a:hover, .about-links a:focus-visible {
+  color: #fff;
+  text-decoration: underline;
+}
+
+.panel--mobile-full .title { padding-right: 2.25rem; }
